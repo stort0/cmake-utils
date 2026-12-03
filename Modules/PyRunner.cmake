@@ -110,10 +110,10 @@ function (create_venv)
                 message(FATAL_ERROR "Argument 'ARGS_REQUIREMENTS' must point to a valid requirements file.")
         endif ()
 
-        include(FindPython3)
-        find_package(Python3 COMPONENTS Interpreter)
-
         if (NOT EXISTS "${ARGS_VENV_PATH}")
+                include(FindPython3)
+                find_package(Python3 COMPONENTS Interpreter)
+
                 execute_process(
                         COMMAND ${Python3_EXECUTABLE} -m venv "${ARGS_VENV_PATH}"
                         RESULT_VARIABLE RESULT)
@@ -127,7 +127,6 @@ function (create_venv)
 
                 set(ENV{VIRTUAL_ENV} "${ARGS_VENV_PATH}")
                 set(Python3_FIND_VIRTUALENV FIRST)
-                unset(Python3_EXECUTABLE)
                 find_package(Python3 COMPONENTS Interpreter)
 
                 return()  # TODO: maybe checks requirements below if installed already
