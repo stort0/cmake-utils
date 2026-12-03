@@ -113,9 +113,9 @@ function (create_venv)
         include(FindPython3)
         find_package(Python3 COMPONENTS Interpreter)
 
-        if (NOT EXISTS "${VENV_PATH}")
+        if (NOT EXISTS "${ARGS_VENV_PATH}")
                 execute_process(
-                        COMMAND ${Python3_EXECUTABLE} -m venv "${VENV_PATH}"
+                        COMMAND ${Python3_EXECUTABLE} -m venv "${ARGS_VENV_PATH}"
                         RESULT_VARIABLE RESULT)
 
                 if (RESULT AND NOT RESULT EQUAL 0)
@@ -128,7 +128,7 @@ function (create_venv)
 
         # based on this:
         # https://discourse.cmake.org/t/possible-to-create-a-python-virtual-env-from-cmake-and-then-find-it-with-findpython3/1132/2
-        set(ENV{VIRTUAL_ENV} "${VENV_PATH}")
+        set(ENV{VIRTUAL_ENV} "${ARGS_VENV_PATH}")
         set(Python3_FIND_VIRTUALENV FIRST)
         unset(Python3_EXECUTABLE)
         find_package(Python3 COMPONENTS Interpreter)
