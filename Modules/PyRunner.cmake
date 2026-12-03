@@ -124,6 +124,7 @@ function (create_venv)
                 endif ()
         else ()
                 message(STATUS "Python venv already exists.")
+                return()  # TODO: maybe checks requirements below if installed already
         endif ()
 
         # based on this:
