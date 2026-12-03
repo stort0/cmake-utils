@@ -94,12 +94,63 @@ function (_check_dependencies)
         endforeach ()
 endfunction ()
 
+function (create_venv)
+        set(ONE_VALUE_ARGS
+            VENV_PATH
+            REQUIREMENTS)
+        set(MULTI_VALUE_ARGS
+            DEPENDENCIES)
+        cmake_parse_arguments(ARGS "" "${ONE_VALUE_ARGS}" "${MULTI_VALUE_ARGS}" ${ARGN})
+
+        if (NOT ARGS_VENV_PATH)
+                message(FATAL_ERROR "Missing required argument 'VENV_PATH'.")
+        endif ()
+
+        if (ARGS_REQUIREMENTS AND NOT EXISTS "${ARGS_REQUIREMENTS}")
+                message(FATAL_ERROR "Argument 'ARGS_REQUIREMENTS' must point to a valid requirements file.")
+        endif ()
+
+        include(FindPython3)
+        find_package(Python3 COMPONENTS Interpreter)
+
+        if (NOT EXISTS "${VENV_PATH}")
+                execute_process(
+                        COMMAND ${Python3_EXECUTABLE} -m venv "${VENV_PATH}"
+                        RESULT_VARIABLE RESULT)
+
+                if (RESULT AND NOT RESULT EQUAL 0)
+                        message(FATAL_ERROR "Error creating virtual environment. "
+                                            "Exit code ${RESULT}")
+                endif ()
+        else ()
+                message(STATUS "Python venv already exists.")
+        endif ()
+
+        # based on this:
+        # https://discourse.cmake.org/t/possible-to-create-a-python-virtual-env-from-cmake-and-then-find-it-with-findpython3/1132/2
+        set(ENV{VIRTUAL_ENV} "${VENV_PATH}")
+        set(Python3_FIND_VIRTUALENV FIRST)
+        unset(Python3_EXECUTABLE)
+        find_package(Python3 COMPONENTS Interpreter)
+
+        if (ARGS_REQUIREMENTS)
+                execute_process(
+                        COMMAND ${Python3_EXECUTABLE} -m pip install -r "${ARGS_REQUIREMENTS}")
+        endif ()
+
+        if (ARGS_DEPENDENCIES)
+                execute_process(
+                        COMMAND ${Python3_EXECUTABLE} -m pip install ${ARGS_DEPENDENCIES})
+        endif ()
+endfunction ()
+
 function (run_python_script)
         set(ONE_VALUE_ARGS
                 NAME
                 CWD
                 MIN_PYTHON_VERSION
-                MAX_PYTHON_VERSION)
+                MAX_PYTHON_VERSION
+                ERROR_ON_NONZERO_EXIT)
         set(MULTI_VALUE_ARGS
                 DEPENDENCIES
                 ARGS)
@@ -149,8 +200,18 @@ function (run_python_script)
         if (ARGS_CWD)
                 execute_process(
                         COMMAND ${Python3_EXECUTABLE} "${ARGS_NAME}" ${ARGS_ARGS}
-                        WORKING_DIRECTORY "${ARGS_CWD}")
+                        WORKING_DIRECTORY "${ARGS_CWD}"
+                        RESULT_VARIABLE RESULT)
         else ()
-                execute_process(COMMAND ${Python3_EXECUTABLE} "${ARGS_NAME}" ${ARGS_ARGS})
+                execute_process(
+                        COMMAND ${Python3_EXECUTABLE} "${ARGS_NAME}" ${ARGS_ARGS}
+                        RESULT_VARIABLE RESULT)
+        endif ()
+
+        if (RESULT AND NOT RESULT EQUAL 0)
+                if (ARGS_ERROR_ON_NONZERO_EXIT)
+                        message(FATAL_ERROR "Python script ${ARGS_NAME} exited "
+                                            "with code ${RESULT}")
+                endif ()
         endif ()
 endfunction ()
