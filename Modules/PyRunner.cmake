@@ -124,6 +124,12 @@ function (create_venv)
                 endif ()
         else ()
                 message(STATUS "Python venv already exists.")
+
+                set(ENV{VIRTUAL_ENV} "${ARGS_VENV_PATH}")
+                set(Python3_FIND_VIRTUALENV FIRST)
+                unset(Python3_EXECUTABLE)
+                find_package(Python3 COMPONENTS Interpreter)
+
                 return()  # TODO: maybe checks requirements below if installed already
         endif ()
 
